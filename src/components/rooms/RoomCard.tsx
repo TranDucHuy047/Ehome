@@ -7,6 +7,7 @@ import { useToast } from "@/components/providers/ToastProvider";
 import { AmenityIcon } from "@/components/rooms/AmenityIcon";
 import { AMENITY_MAP, ROOM_STATUS_META } from "@/lib/constants";
 import {
+  formatFullAddress,
   formatPricePerMonth,
   formatRoomCopyText,
   formatShortDateTime,
@@ -79,7 +80,7 @@ export function RoomCard({ room, onBook }: RoomCardProps) {
 
         {/* Line 2: Detailed address (clamped 2 lines) */}
         <p className="line-clamp-2 min-h-[2.25rem] text-[11px] leading-snug text-zinc-300 sm:min-h-[2.5rem] sm:text-xs">
-          {room.address}, {room.ward}, {room.district}
+          {formatFullAddress(room.address, room.ward, room.district)}
         </p>
 
         {/* Line 3: Type, Area, Status badges */}

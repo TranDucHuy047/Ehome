@@ -1,16 +1,27 @@
 import React, { Suspense } from "react";
+import { connection } from "next/server";
 import { HomeClient } from "@/components/rooms/HomeClient";
 import { MOCK_ROOMS } from "@/lib/mock-data";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type { Room } from "@/types/database";
 
 async function fetchInitialRooms(): Promise<{
   rooms: Room[];
   usingFallback: boolean;
+  isConfigured: boolean;
 }> {
+  const configured = isSupabaseConfigured();
+  if (!configured) {
+    return { rooms: MOCK_ROOMS, usingFallback: true, isConfigured: false };
+  }
+
+  // Ensure every request loads fresh rooms from Supabase (never stale prerendered mock HTML)
+  await connection();
+
   const supabase = await createClient();
   if (!supabase) {
-    return { rooms: MOCK_ROOMS, usingFallback: true };
+    return { rooms: MOCK_ROOMS, usingFallback: true, isConfigured: false };
   }
 
   const { data, error } = await supabase
@@ -19,15 +30,21 @@ async function fetchInitialRooms(): Promise<{
     .order("created_at", { ascending: false });
 
   if (error || !data || data.length === 0) {
-    return { rooms: MOCK_ROOMS, usingFallback: true };
+    return { rooms: MOCK_ROOMS, usingFallback: true, isConfigured: true };
   }
 
-  return { rooms: data as Room[], usingFallback: false };
+  return { rooms: data as Room[], usingFallback: false, isConfigured: true };
 }
 
 async function RoomsLoader() {
-  const { rooms, usingFallback } = await fetchInitialRooms();
-  return <HomeClient initialRooms={rooms} usingFallback={usingFallback} />;
+  const { rooms, usingFallback, isConfigured } = await fetchInitialRooms();
+  return (
+    <HomeClient
+      initialRooms={rooms}
+      usingFallback={usingFallback}
+      isConfigured={isConfigured}
+    />
+  );
 }
 
 function HomeSkeleton() {

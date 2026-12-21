@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { Building2, Mail, MapPin, Phone } from "lucide-react";
-import { SUPPORT_HOTLINE } from "@/lib/constants";
+import {
+  BRAND_NAME,
+  SALE_NAME,
+  SUPPORT_EMAIL,
+  SUPPORT_HOTLINE,
+} from "@/lib/constants";
 
 export function Footer() {
   return (
@@ -13,7 +18,7 @@ export function Footer() {
                 <Building2 className="h-3.5 w-3.5" />
               </div>
               <span className="text-sm font-bold tracking-[0.14em] text-zinc-100">
-                NOIR STAY
+                {BRAND_NAME}
               </span>
             </div>
             <p className="mt-2.5 text-xs leading-relaxed text-zinc-400">
@@ -56,11 +61,11 @@ export function Footer() {
             <ul className="mt-2.5 space-y-2 text-xs text-zinc-400">
               <li className="flex items-center gap-2">
                 <Phone className="h-3.5 w-3.5 text-zinc-500" />
-                {SUPPORT_HOTLINE}
+                {SUPPORT_HOTLINE} ({SALE_NAME})
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="h-3.5 w-3.5 text-zinc-500" />
-                support@noirstay.vn
+                {SUPPORT_EMAIL}
               </li>
               <li className="flex items-center gap-2">
                 <MapPin className="h-3.5 w-3.5 text-zinc-500" />
@@ -71,7 +76,7 @@ export function Footer() {
         </div>
 
         <div className="mt-8 border-t border-[#1E1E24] pt-4 text-center text-[11px] text-zinc-500">
-          © 2026 Noir Stay • RoomStored. Nền tảng vận hành trên Next.js &amp; Supabase.
+          © 2026 {BRAND_NAME} • ehome.id.vn. Hệ thống tìm phòng trọ &amp; đặt lịch xem phòng 24/7.
         </div>
       </div>
     </footer>

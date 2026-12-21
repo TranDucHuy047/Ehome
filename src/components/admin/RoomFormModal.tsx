@@ -174,8 +174,8 @@ function RoomFormModalContent({
       setError("Vui lòng nhập mã phòng, tiêu đề và địa chỉ.");
       return;
     }
-    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-      setError("Giá thuê phải lớn hơn 0.");
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      setError("Giá thuê không hợp lệ (nhập 0 nếu hiển thị Liên hệ).");
       return;
     }
     if (!Number.isFinite(parsedArea) || parsedArea <= 0) {
@@ -394,6 +394,9 @@ function RoomFormModalContent({
                 }}
                 className="h-10 w-full rounded-xl border border-[#2A2A33] bg-[#1C1C22] px-2.5 text-sm text-zinc-100 outline-none focus:border-zinc-400"
               >
+                {DISTRICT_LIST.includes(district) ? null : (
+                  <option value={district}>{district}</option>
+                )}
                 {DISTRICT_LIST.map((d) => (
                   <option key={d} value={d}>
                     {d}
@@ -410,6 +413,10 @@ function RoomFormModalContent({
                 onChange={(e) => setWard(e.target.value)}
                 className="h-10 w-full rounded-xl border border-[#2A2A33] bg-[#1C1C22] px-2.5 text-sm text-zinc-100 outline-none focus:border-zinc-400"
               >
+                <option value="">Không chọn / Khác</option>
+                {ward && !wardsForDistrict.includes(ward) ? (
+                  <option value={ward}>{ward}</option>
+                ) : null}
                 {wardsForDistrict.map((w) => (
                   <option key={w} value={w}>
                     {w}

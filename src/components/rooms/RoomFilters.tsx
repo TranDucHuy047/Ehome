@@ -8,19 +8,22 @@ import type { RoomFilterState, RoomStatus } from "@/types/database";
 interface RoomFiltersProps {
   filters: RoomFilterState;
   totalCount: number;
+  districtWardsMap: Record<string, string[]>;
   onChange: (next: RoomFilterState) => void;
   onReset: () => void;
 }
 
-const DISTRICT_LIST = Object.keys(DISTRICTS_WARDS);
-
 export function RoomFilters({
   filters,
   totalCount,
+  districtWardsMap,
   onChange,
   onReset,
 }: RoomFiltersProps) {
-  const wards = filters.district ? DISTRICTS_WARDS[filters.district] ?? [] : [];
+  const districtList = Object.keys(districtWardsMap).length > 0
+    ? Object.keys(districtWardsMap)
+    : Object.keys(DISTRICTS_WARDS);
+  const wards = filters.district ? districtWardsMap[filters.district] ?? [] : [];
   const hasActiveFilter =
     Boolean(filters.search.trim()) ||
     Boolean(filters.district) ||
@@ -60,7 +63,7 @@ export function RoomFilters({
               className="h-10 w-full rounded-xl border border-[#2A2A33] bg-[#1C1C22] px-3 text-xs text-zinc-100 outline-none transition focus:border-zinc-400 sm:text-sm"
             >
               <option value="">Tất cả quận/huyện</option>
-              {DISTRICT_LIST.map((district) => (
+              {districtList.map((district) => (
                 <option key={district} value={district}>
                   {district}
                 </option>

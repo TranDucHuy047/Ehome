@@ -21,7 +21,13 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
-import { SUPPORT_HOTLINE, SUPPORT_ZALO } from "@/lib/constants";
+import {
+  BRAND_NAME,
+  BRAND_TAGLINE,
+  SALE_NAME,
+  SUPPORT_HOTLINE,
+  SUPPORT_ZALO,
+} from "@/lib/constants";
 
 const SAMPLE_NOTIFICATIONS = [
   {
@@ -113,10 +119,10 @@ export function Header() {
               </div>
               <div className="min-w-0">
                 <span className="block truncate text-sm font-bold tracking-[0.14em] text-zinc-100 sm:text-base">
-                  NOIR STAY
+                  {BRAND_NAME}
                 </span>
                 <span className="hidden text-[10px] tracking-[0.16em] text-zinc-500 sm:block">
-                  ROOMSTORED 24/7
+                  {BRAND_TAGLINE}
                 </span>
               </div>
             </Link>
@@ -152,7 +158,7 @@ export function Header() {
                     >
                       <span className="flex items-center gap-2">
                         <Phone className="h-3.5 w-3.5 text-zinc-300" />
-                        Gọi hotline {SUPPORT_HOTLINE}
+                        Gọi {SALE_NAME}: {SUPPORT_HOTLINE}
                       </span>
                       <ChevronRight className="h-3.5 w-3.5 text-zinc-500" />
                     </a>
@@ -333,7 +339,7 @@ export function Header() {
                   <Building2 className="h-4 w-4" />
                 </div>
                 <span className="text-sm font-bold tracking-[0.14em] text-zinc-100">
-                  NOIR STAY
+                  {BRAND_NAME}
                 </span>
               </Link>
               <button
@@ -409,7 +415,9 @@ export function Header() {
             </nav>
 
             <div className="border-t border-[#26262E] p-4 text-xs text-zinc-500">
-              <p className="font-medium text-zinc-300">Hotline hỗ trợ 24/7</p>
+              <p className="font-medium text-zinc-300">
+                Hotline {SALE_NAME} (24/7)
+              </p>
               <p className="mt-0.5 text-zinc-400">{SUPPORT_HOTLINE}</p>
             </div>
           </aside>

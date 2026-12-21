@@ -1,4 +1,5 @@
 import React, { Suspense } from "react";
+import { connection } from "next/server";
 import { RoomDetailClient } from "@/components/rooms/RoomDetailClient";
 import { MOCK_ROOMS } from "@/lib/mock-data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -15,6 +16,7 @@ async function RoomDetailLoader({
 
   let room: Room | null = null;
   if (configured) {
+    await connection();
     const supabase = await createClient();
     if (supabase) {
       const { data } = await supabase

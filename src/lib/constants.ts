@@ -78,13 +78,43 @@ export const PRICE_RANGES: PriceRangeOption[] = [
 ];
 
 export const DISTRICTS_WARDS: Record<string, string[]> = {
+  "Quận Tân Bình": [
+    "Phường Tân Bình",
+    "Phường Tân Sơn",
+    "Phường Tân Sơn Hòa",
+    "Phường Tân Sơn Nhất",
+    "Phường Bảy Hiền",
+    "Phường 2",
+    "Phường 6",
+    "Phường 8",
+    "Phường 11",
+    "Phường 12",
+    "Phường 13",
+    "Phường 14",
+    "Phường 15",
+  ],
+  "Quận Phú Nhuận": [
+    "Phường Đức Nhuận",
+    "Phường 2",
+    "Phường 3",
+    "Phường 7",
+    "Phường 9",
+    "Phường 11",
+    "Phường 15",
+  ],
+  "Quận Tân Phú": [
+    "Phường Tân Thành",
+    "Phường Tân Quý",
+    "Phường Sơn Kỳ",
+    "Phường Hòa Thạnh",
+    "Phường Phú Thọ Hòa",
+  ],
   "Quận Bình Thạnh": ["Phường 1", "Phường 12", "Phường 19", "Phường 25", "Phường 26"],
   "Quận 1": ["Phường Bến Nghé", "Phường Đa Kao", "Phường Tân Định", "Phường Cô Giang"],
   "Quận 3": ["Phường Võ Thị Sáu", "Phường 4", "Phường 9", "Phường 12"],
   "Quận 7": ["Phường Tân Phong", "Phường Tân Hưng", "Phường Phú Mỹ", "Phường Bình Thuận"],
-  "Quận 10": ["Phường 12", "Phường 14", "Phường 15", "Phường 10"],
+  "Quận 10": ["Phường 10", "Phường 12", "Phường 14", "Phường 15"],
   "TP. Thủ Đức": ["Phường Thảo Điền", "Phường An Phú", "Phường Hiệp Bình Chánh", "Phường Linh Trung"],
-  "Quận Phú Nhuận": ["Phường 2", "Phường 7", "Phường 9", "Phường 15"],
   "Quận Gò Vấp": ["Phường 5", "Phường 7", "Phường 10", "Phường 17"],
 };
 
@@ -122,6 +152,10 @@ export const BOOKING_STATUS_META: Record<
   },
 };
 
-export const SUPPORT_HOTLINE = "0909 888 666";
-export const SUPPORT_ZALO = "0909888666";
+export const BRAND_NAME = "eHome";
+export const BRAND_TAGLINE = "EHOME.ID.VN";
+export const SALE_NAME = "Đức Huy";
+export const SUPPORT_HOTLINE = "038.498.7989";
+export const SUPPORT_ZALO = "0384987989";
+export const SUPPORT_EMAIL = "contact@ehome.id.vn";
 export const STORAGE_BUCKET = "room-images";

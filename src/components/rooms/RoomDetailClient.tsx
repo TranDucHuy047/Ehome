@@ -30,6 +30,7 @@ import {
 } from "@/lib/constants";
 import { getDemoRooms } from "@/lib/demo-store";
 import {
+  formatFullAddress,
   formatPrice,
   formatPricePerMonth,
   formatRoomCopyText,
@@ -210,7 +211,7 @@ export function RoomDetailClient({
               <p className="mt-2 flex items-start gap-1.5 text-sm text-zinc-400">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
                 <span>
-                  {room.address}, {room.ward}, {room.district}
+                  {formatFullAddress(room.address, room.ward, room.district)}
                 </span>
               </p>
             </div>

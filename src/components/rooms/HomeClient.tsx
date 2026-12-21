@@ -6,13 +6,15 @@ import { BookingModal } from "@/components/booking/BookingModal";
 import { Pagination } from "@/components/rooms/Pagination";
 import { RoomCard } from "@/components/rooms/RoomCard";
 import { RoomFilters } from "@/components/rooms/RoomFilters";
-import { PAGE_SIZE, PRICE_RANGES } from "@/lib/constants";
+import { DISTRICTS_WARDS, PAGE_SIZE, PRICE_RANGES } from "@/lib/constants";
 import { getDemoRooms } from "@/lib/demo-store";
+import { createClient } from "@/lib/supabase/client";
 import type { Room, RoomFilterState } from "@/types/database";
 
 interface HomeClientProps {
   initialRooms: Room[];
   usingFallback: boolean;
+  isConfigured: boolean;
 }
 
 const DEFAULT_FILTERS: RoomFilterState = {
@@ -23,22 +25,71 @@ const DEFAULT_FILTERS: RoomFilterState = {
   status: "all",
 };
 
-export function HomeClient({ initialRooms, usingFallback }: HomeClientProps) {
+export function HomeClient({
+  initialRooms,
+  usingFallback,
+  isConfigured,
+}: HomeClientProps) {
   const [rooms, setRooms] = useState<Room[]>(initialRooms);
+  const [isFallback, setIsFallback] = useState<boolean>(usingFallback);
   const [filters, setFilters] = useState<RoomFilterState>(DEFAULT_FILTERS);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
 
   useEffect(() => {
-    if (!usingFallback) return;
     let active = true;
-    Promise.resolve().then(() => {
-      if (active) setRooms(getDemoRooms());
-    });
+    if (!isConfigured) {
+      Promise.resolve().then(() => {
+        if (active) setRooms(getDemoRooms());
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    if (usingFallback) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase
+          .from("rooms")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .then(({ data, error }) => {
+            if (active && !error && data && data.length > 0) {
+              setRooms(data as Room[]);
+              setIsFallback(false);
+            }
+          });
+      }
+    }
+
     return () => {
       active = false;
     };
-  }, [usingFallback]);
+  }, [isConfigured, usingFallback]);
+
+  const districtWardsMap = useMemo(() => {
+    const map: Record<string, Set<string>> = {};
+    // Add districts & wards actually present in rooms first
+    for (const room of rooms) {
+      const d = (room.district || "").trim();
+      const w = (room.ward || "").trim();
+      if (!d) continue;
+      if (!map[d]) map[d] = new Set();
+      if (w) map[d].add(w);
+    }
+    // If no rooms yet, fallback to presets
+    if (Object.keys(map).length === 0) {
+      for (const [d, ws] of Object.entries(DISTRICTS_WARDS)) {
+        map[d] = new Set(ws);
+      }
+    }
+    const result: Record<string, string[]> = {};
+    for (const d of Object.keys(map).sort((a, b) => a.localeCompare(b, "vi"))) {
+      result[d] = Array.from(map[d]).sort((a, b) => a.localeCompare(b, "vi"));
+    }
+    return result;
+  }, [rooms]);
 
   const filteredRooms = useMemo(() => {
     const q = filters.search.trim().toLowerCase();
@@ -55,8 +106,10 @@ export function HomeClient({ initialRooms, usingFallback }: HomeClientProps) {
       if (filters.ward && room.ward !== filters.ward) {
         return false;
       }
-      if (room.price < priceOption.min || room.price > priceOption.max) {
-        return false;
+      if (filters.priceRange !== "all") {
+        if (room.price <= 0 || room.price < priceOption.min || room.price > priceOption.max) {
+          return false;
+        }
       }
       if (q) {
         const haystack =
@@ -131,7 +184,7 @@ export function HomeClient({ initialRooms, usingFallback }: HomeClientProps) {
         </div>
       </section>
 
-      {usingFallback && (
+      {!isConfigured && isFallback && (
         <div className="flex items-start gap-2.5 rounded-xl border border-zinc-700/80 bg-[#141418] px-3.5 py-2.5 text-xs text-zinc-300">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
           <p>
@@ -149,6 +202,7 @@ export function HomeClient({ initialRooms, usingFallback }: HomeClientProps) {
       <RoomFilters
         filters={filters}
         totalCount={filteredRooms.length}
+        districtWardsMap={districtWardsMap}
         onChange={handleFilterChange}
         onReset={() => handleFilterChange(DEFAULT_FILTERS)}
       />

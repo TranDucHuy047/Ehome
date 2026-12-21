@@ -15,9 +15,22 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "Noir Stay | Tìm phòng trọ & Đặt lịch xem phòng 24/7",
+  metadataBase: new URL("https://www.ehome.id.vn"),
+  title: {
+    default: "eHome | Tìm phòng trọ & Đặt lịch xem phòng 24/7",
+    template: "%s | eHome",
+  },
   description:
-    "Nền tảng tìm phòng trọ, studio, duplex tối giản tông đen – bạc – xám. Lọc phòng nhanh theo quận, khoảng giá và đặt lịch xem phòng trực tuyến 24/7.",
+    "eHome (ehome.id.vn) – Hệ thống tìm phòng trọ, studio, căn hộ dịch vụ tại TP.HCM. Hình ảnh thực tế, phí dịch vụ minh bạch, đặt lịch xem phòng trực tuyến 24/7.",
+  openGraph: {
+    title: "eHome | Tìm phòng trọ & Đặt lịch xem phòng 24/7",
+    description:
+      "Tìm phòng trọ nhanh tại Tân Bình, Phú Nhuận và TP.HCM. Đặt lịch xem phòng miễn phí 24/7 cùng eHome.",
+    url: "https://www.ehome.id.vn",
+    siteName: "eHome",
+    locale: "vi_VN",
+    type: "website",
+  },
 };
 
 export default function RootLayout({

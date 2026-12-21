@@ -2,11 +2,36 @@ import { AMENITY_MAP, ROOM_STATUS_META } from "@/lib/constants";
 import type { Room } from "@/types/database";
 
 export function formatPrice(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) return "Thỏa thuận";
   return `${new Intl.NumberFormat("vi-VN").format(Math.round(amount))} đ`;
 }
 
 export function formatPricePerMonth(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) return "Liên hệ";
   return `${formatPrice(amount)}/tháng`;
+}
+
+export function formatFullAddress(
+  address: string,
+  ward?: string | null,
+  district?: string | null
+): string {
+  const parts: string[] = [];
+  const cleanAddr = (address || "").trim();
+  const cleanWard = (ward || "").trim();
+  const cleanDistrict = (district || "").trim();
+
+  if (cleanAddr) parts.push(cleanAddr);
+  if (cleanWard && !cleanAddr.toLowerCase().includes(cleanWard.toLowerCase())) {
+    parts.push(cleanWard);
+  }
+  if (
+    cleanDistrict &&
+    !cleanAddr.toLowerCase().includes(cleanDistrict.replace(/^Quận\s+/i, "").toLowerCase())
+  ) {
+    parts.push(cleanDistrict);
+  }
+  return parts.join(", ");
 }
 
 export function formatDate(dateStr: string): string {
@@ -38,7 +63,7 @@ export function formatRoomCopyText(room: Room): string {
   return [
     `[Phòng ${room.room_code}] ${room.title}`,
     `• Giá thuê: ${formatPricePerMonth(room.price)} (Cọc: ${formatPrice(room.deposit)})`,
-    `• Địa chỉ: ${room.address}, ${room.ward}, ${room.district}`,
+    `• Địa chỉ: ${formatFullAddress(room.address, room.ward, room.district)}`,
     `• Loại: ${room.room_type} | Diện tích: ${room.area} m² | Trạng thái: ${statusLabel}`,
     `• Tiện ích: ${amenityLabels || "Cơ bản"}`,
     `• Phí dịch vụ: Điện ${room.service_fees.electricity} | Nước ${room.service_fees.water} | Xe ${room.service_fees.parking}`,

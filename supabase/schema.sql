@@ -165,8 +165,16 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- =============================================================================
--- 4. ROW LEVEL SECURITY (RLS)
+-- 4. GRANTS & ROW LEVEL SECURITY (RLS)
 -- =============================================================================
+
+grant usage on schema public to anon, authenticated, service_role;
+grant all on public.profiles, public.rooms, public.bookings to service_role;
+grant select on public.rooms to anon, authenticated;
+grant insert, update, delete on public.rooms to authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.bookings to authenticated;
+grant insert on public.bookings to anon;
 
 alter table public.profiles enable row level security;
 alter table public.rooms enable row level security;
