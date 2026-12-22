@@ -85,7 +85,6 @@ export interface BookingWithRoom extends Booking {
 export interface RoomFilterState {
   search: string;
   district: string;
-  ward: string;
   priceRange: string;
   status: "all" | RoomStatus;
 }

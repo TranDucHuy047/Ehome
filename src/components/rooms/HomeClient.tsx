@@ -20,7 +20,6 @@ interface HomeClientProps {
 const DEFAULT_FILTERS: RoomFilterState = {
   search: "",
   district: "",
-  ward: "",
   priceRange: "all",
   status: "all",
 };
@@ -68,27 +67,18 @@ export function HomeClient({
     };
   }, [isConfigured, usingFallback]);
 
-  const districtWardsMap = useMemo(() => {
-    const map: Record<string, Set<string>> = {};
-    // Add districts & wards actually present in rooms first
+  const districts = useMemo(() => {
+    const set = new Set<string>();
     for (const room of rooms) {
       const d = (room.district || "").trim();
-      const w = (room.ward || "").trim();
-      if (!d) continue;
-      if (!map[d]) map[d] = new Set();
-      if (w) map[d].add(w);
+      if (d) set.add(d);
     }
-    // If no rooms yet, fallback to presets
-    if (Object.keys(map).length === 0) {
-      for (const [d, ws] of Object.entries(DISTRICTS_WARDS)) {
-        map[d] = new Set(ws);
+    if (set.size === 0) {
+      for (const d of Object.keys(DISTRICTS_WARDS)) {
+        set.add(d);
       }
     }
-    const result: Record<string, string[]> = {};
-    for (const d of Object.keys(map).sort((a, b) => a.localeCompare(b, "vi"))) {
-      result[d] = Array.from(map[d]).sort((a, b) => a.localeCompare(b, "vi"));
-    }
-    return result;
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "vi"));
   }, [rooms]);
 
   const filteredRooms = useMemo(() => {
@@ -101,9 +91,6 @@ export function HomeClient({
         return false;
       }
       if (filters.district && room.district !== filters.district) {
-        return false;
-      }
-      if (filters.ward && room.ward !== filters.ward) {
         return false;
       }
       if (filters.priceRange !== "all") {
@@ -202,7 +189,7 @@ export function HomeClient({
       <RoomFilters
         filters={filters}
         totalCount={filteredRooms.length}
-        districtWardsMap={districtWardsMap}
+        districts={districts}
         onChange={handleFilterChange}
         onReset={() => handleFilterChange(DEFAULT_FILTERS)}
       />

@@ -23,31 +23,22 @@ import { useToast } from "@/components/providers/ToastProvider";
 import {
   BRAND_NAME,
   BRAND_TAGLINE,
+  BOOKING_STATUS_META,
   SALE_NAME,
   SUPPORT_HOTLINE,
   SUPPORT_ZALO,
 } from "@/lib/constants";
+import { formatDate } from "@/lib/format";
+import { createClient } from "@/lib/supabase/client";
+import type { BookingStatus } from "@/types/database";
 
-const SAMPLE_NOTIFICATIONS = [
-  {
-    id: "n1",
-    title: "Cập nhật 4 phòng mới tại Bình Thạnh",
-    time: "15 phút trước",
-    unread: true,
-  },
-  {
-    id: "n2",
-    title: "Hỗ trợ xem phòng ngoài giờ đến 20:00",
-    time: "2 giờ trước",
-    unread: true,
-  },
-  {
-    id: "n3",
-    title: "Giảm 50% cọc khi chốt lịch trong tuần",
-    time: "Hôm nay",
-    unread: false,
-  },
-];
+interface HeaderNotification {
+  id: string;
+  title: string;
+  subtitle: string;
+  href: string;
+  unread: boolean;
+}
 
 export function Header() {
   const pathname = usePathname();
@@ -57,7 +48,78 @@ export function Header() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [openPopover, setOpenPopover] = useState<"help" | "bell" | "account" | null>(null);
+  const [notifications, setNotifications] = useState<HeaderNotification[]>([]);
   const rightActionsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadRealNotifications = async () => {
+      if (!profile || !isConfigured) {
+        if (active) setNotifications([]);
+        return;
+      }
+
+      const supabase = createClient();
+      if (!supabase) return;
+
+      if (isAdmin) {
+        const { data } = await supabase
+          .from("bookings")
+          .select("id, customer_name, viewing_date, time_slot, status")
+          .eq("status", "pending")
+          .order("created_at", { ascending: false })
+          .limit(5);
+
+        if (!active) return;
+        const rows = (data ?? []) as {
+          id: string;
+          customer_name: string;
+          viewing_date: string;
+          time_slot: string;
+          status: BookingStatus;
+        }[];
+        setNotifications(
+          rows.map((b) => ({
+            id: b.id,
+            title: `Khách ${b.customer_name} chờ xác nhận`,
+            subtitle: `${b.time_slot} • ${formatDate(b.viewing_date)}`,
+            href: "/admin",
+            unread: true,
+          }))
+        );
+      } else {
+        const { data } = await supabase
+          .from("bookings")
+          .select("id, viewing_date, time_slot, status")
+          .eq("user_id", profile.id)
+          .order("created_at", { ascending: false })
+          .limit(5);
+
+        if (!active) return;
+        const rows = (data ?? []) as {
+          id: string;
+          viewing_date: string;
+          time_slot: string;
+          status: BookingStatus;
+        }[];
+        setNotifications(
+          rows.map((b) => ({
+            id: b.id,
+            title: `Lịch hẹn: ${BOOKING_STATUS_META[b.status]?.label ?? b.status}`,
+            subtitle: `${b.time_slot} • ${formatDate(b.viewing_date)}`,
+            href: "/my-bookings",
+            unread: b.status === "pending" || b.status === "confirmed",
+          }))
+        );
+      }
+    };
+
+    void loadRealNotifications();
+    return () => {
+      active = false;
+    };
+  }, [profile, isAdmin, isConfigured]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -192,7 +254,9 @@ export function Header() {
                 aria-label="Thông báo"
               >
                 <Bell className="h-[18px] w-[18px]" />
-                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[#141418]" />
+                {notifications.length > 0 && (
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[#141418]" />
+                )}
               </button>
 
               {openPopover === "bell" && (
@@ -201,33 +265,43 @@ export function Header() {
                     <span className="text-sm font-semibold text-zinc-100">
                       Thông báo
                     </span>
-                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 border border-emerald-500/30">
-                      2 mới
-                    </span>
+                    {notifications.length > 0 && (
+                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 border border-emerald-500/30">
+                        {notifications.length} mới
+                      </span>
+                    )}
                   </div>
                   <div className="mt-2 space-y-1.5">
-                    {SAMPLE_NOTIFICATIONS.map((item) => (
-                      <div
-                        key={item.id}
-                        className="rounded-xl border border-transparent bg-[#1C1C22]/70 px-3 py-2.5 transition hover:border-zinc-700"
-                      >
-                        <div className="flex items-start gap-2">
-                          <span
-                            className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
-                              item.unread ? "bg-emerald-400" : "bg-zinc-600"
-                            }`}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-zinc-100 leading-snug">
-                              {item.title}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-zinc-500">
-                              {item.time}
-                            </p>
+                    {notifications.length === 0 ? (
+                      <p className="rounded-xl bg-[#1C1C22]/50 px-3 py-5 text-center text-xs text-zinc-400">
+                        Chưa có thông báo mới.
+                      </p>
+                    ) : (
+                      notifications.map((item) => (
+                        <Link
+                          key={item.id}
+                          href={item.href}
+                          onClick={() => setOpenPopover(null)}
+                          className="block rounded-xl border border-transparent bg-[#1C1C22]/70 px-3 py-2.5 transition hover:border-zinc-700"
+                        >
+                          <div className="flex items-start gap-2">
+                            <span
+                              className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
+                                item.unread ? "bg-emerald-400" : "bg-zinc-600"
+                              }`}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-medium text-zinc-100 leading-snug">
+                                {item.title}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-zinc-500">
+                                {item.subtitle}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                    ))}
+                        </Link>
+                      ))
+                    )}
                   </div>
                 </div>
               )}

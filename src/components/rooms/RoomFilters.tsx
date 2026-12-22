@@ -8,7 +8,7 @@ import type { RoomFilterState, RoomStatus } from "@/types/database";
 interface RoomFiltersProps {
   filters: RoomFilterState;
   totalCount: number;
-  districtWardsMap: Record<string, string[]>;
+  districts: string[];
   onChange: (next: RoomFilterState) => void;
   onReset: () => void;
 }
@@ -16,18 +16,15 @@ interface RoomFiltersProps {
 export function RoomFilters({
   filters,
   totalCount,
-  districtWardsMap,
+  districts,
   onChange,
   onReset,
 }: RoomFiltersProps) {
-  const districtList = Object.keys(districtWardsMap).length > 0
-    ? Object.keys(districtWardsMap)
-    : Object.keys(DISTRICTS_WARDS);
-  const wards = filters.district ? districtWardsMap[filters.district] ?? [] : [];
+  const districtList =
+    districts.length > 0 ? districts : Object.keys(DISTRICTS_WARDS);
   const hasActiveFilter =
     Boolean(filters.search.trim()) ||
     Boolean(filters.district) ||
-    Boolean(filters.ward) ||
     filters.priceRange !== "all" ||
     filters.status !== "all";
 
@@ -42,7 +39,7 @@ export function RoomFilters({
       <div className="flex flex-col gap-3">
         {/* Search & Quick Row */}
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
-          <div className="relative md:col-span-4">
+          <div className="relative md:col-span-5">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
             <input
               type="text"
@@ -53,11 +50,11 @@ export function RoomFilters({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2 md:col-span-5 md:grid-cols-2">
+          <div className="md:col-span-4">
             <select
               value={filters.district}
               onChange={(e) =>
-                onChange({ ...filters, district: e.target.value, ward: "" })
+                onChange({ ...filters, district: e.target.value })
               }
               aria-label="Lọc theo quận"
               className="h-10 w-full rounded-xl border border-[#2A2A33] bg-[#1C1C22] px-3 text-xs text-zinc-100 outline-none transition focus:border-zinc-400 sm:text-sm"
@@ -66,21 +63,6 @@ export function RoomFilters({
               {districtList.map((district) => (
                 <option key={district} value={district}>
                   {district}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={filters.ward}
-              disabled={!filters.district}
-              onChange={(e) => onChange({ ...filters, ward: e.target.value })}
-              aria-label="Lọc theo phường"
-              className="h-10 w-full rounded-xl border border-[#2A2A33] bg-[#1C1C22] px-3 text-xs text-zinc-100 outline-none transition focus:border-zinc-400 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
-            >
-              <option value="">Tất cả phường/xã</option>
-              {wards.map((ward) => (
-                <option key={ward} value={ward}>
-                  {ward}
                 </option>
               ))}
             </select>
