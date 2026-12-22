@@ -158,4 +158,9 @@ export const SALE_NAME = "Đức Huy";
 export const SUPPORT_HOTLINE = "038.498.7989";
 export const SUPPORT_ZALO = "0384987989";
 export const SUPPORT_EMAIL = "contact@ehome.id.vn";
+export const COMPANY_ADDRESS = "109 Cộng Hòa, Quận Tân Bình, TP. Hồ Chí Minh";
+export const COMPANY_MAP_EMBED_URL =
+  "https://maps.google.com/maps?q=109%20C%E1%BB%99ng%20H%C3%B2a,%20T%C3%A2n%20B%C3%ACnh,%20TP.%20H%E1%BB%93%20Ch%C3%AD%20Minh&t=&z=16&ie=UTF8&iwloc=&output=embed";
+export const COMPANY_MAP_LINK_URL =
+  "https://www.google.com/maps/search/?api=1&query=109+C%E1%BB%99ng+H%C3%B2a,+T%C3%A2n+B%C3%ACnh,+TP.+H%E1%BB%93+Ch%C3%AD+Minh";
 export const STORAGE_BUCKET = "room-images";

@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { ExternalLink, Mail, MapPin, Phone } from "lucide-react";
 import {
   BRAND_NAME,
+  COMPANY_ADDRESS,
+  COMPANY_MAP_EMBED_URL,
+  COMPANY_MAP_LINK_URL,
   SALE_NAME,
   SUPPORT_EMAIL,
   SUPPORT_HOTLINE,
@@ -11,8 +14,9 @@ export function Footer() {
   return (
     <footer className="mt-14 border-t border-[#26262E] bg-[#0D0D10]">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-          <div>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-12">
+          {/* Brand */}
+          <div className="lg:col-span-3">
             <div className="flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -29,7 +33,8 @@ export function Footer() {
             </p>
           </div>
 
-          <div>
+          {/* Navigation */}
+          <div className="lg:col-span-2">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
               Điều hướng
             </h4>
@@ -57,24 +62,64 @@ export function Footer() {
             </ul>
           </div>
 
-          <div>
+          {/* Contact */}
+          <div className="lg:col-span-3">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
               Liên hệ 24/7
             </h4>
             <ul className="mt-2.5 space-y-2 text-xs text-zinc-400">
-              <li className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5 text-zinc-500" />
-                {SUPPORT_HOTLINE} ({SALE_NAME})
+              <li>
+                <a
+                  href={`tel:${SUPPORT_HOTLINE.replace(/\./g, "")}`}
+                  className="flex items-center gap-2 transition hover:text-zinc-100"
+                >
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                  <span>
+                    {SUPPORT_HOTLINE} ({SALE_NAME})
+                  </span>
+                </a>
               </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-3.5 w-3.5 text-zinc-500" />
-                {SUPPORT_EMAIL}
+              <li>
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="flex items-center gap-2 transition hover:text-zinc-100"
+                >
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                  <span>{SUPPORT_EMAIL}</span>
+                </a>
               </li>
-              <li className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 text-zinc-500" />
-                TP. Hồ Chí Minh, Việt Nam
+              <li className="flex items-start gap-2">
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                <div className="space-y-1">
+                  <span className="block leading-snug text-zinc-300">
+                    {COMPANY_ADDRESS}
+                  </span>
+                  <a
+                    href={COMPANY_MAP_LINK_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400 underline-offset-2 transition hover:text-zinc-100 hover:underline"
+                  >
+                    Chỉ đường Google Maps
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
               </li>
             </ul>
+          </div>
+
+          {/* Embedded Google Maps */}
+          <div className="sm:col-span-2 lg:col-span-4">
+            <div className="overflow-hidden rounded-xl border border-[#26262E] bg-[#141418]">
+              <iframe
+                title="Bản đồ vị trí eHome – 109 Cộng Hòa, Tân Bình, TP.HCM"
+                src={COMPANY_MAP_EMBED_URL}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+                className="block h-44 w-full border-0 grayscale-[20%] contrast-[105%] transition duration-300 hover:grayscale-0 sm:h-48"
+              />
+            </div>
           </div>
         </div>
 
