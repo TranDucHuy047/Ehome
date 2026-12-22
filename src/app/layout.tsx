@@ -30,6 +30,14 @@ export const metadata: Metadata = {
     siteName: "eHome",
     locale: "vi_VN",
     type: "website",
+    images: [
+      {
+        url: "/logo-ehome.jpg",
+        width: 500,
+        height: 500,
+        alt: "E-Home Logo",
+      },
+    ],
   },
 };
 

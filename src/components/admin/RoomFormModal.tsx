@@ -1,7 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { ImagePlus, Loader2, Plus, Trash2, Upload, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ImagePlus,
+  Loader2,
+  Plus,
+  Star,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
   AMENITY_LIST,
@@ -497,11 +507,15 @@ function RoomFormModalContent({
             </div>
 
             {images.length > 0 && (
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {images.map((url, idx) => (
                   <div
                     key={`${url.slice(0, 24)}-${idx}`}
-                    className="group relative aspect-[4/3] overflow-hidden rounded-lg border border-[#26262E] bg-[#1C1C22]"
+                    className={`group relative aspect-[4/3] overflow-hidden rounded-lg border bg-[#1C1C22] ${
+                      idx === 0
+                        ? "border-zinc-200 ring-1 ring-zinc-200/70"
+                        : "border-[#26262E]"
+                    }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -509,6 +523,32 @@ function RoomFormModalContent({
                       alt={`Ảnh phòng ${idx + 1}`}
                       className="h-full w-full object-cover"
                     />
+
+                    {/* Cover badge or Set Cover button */}
+                    {idx === 0 ? (
+                      <span className="absolute left-1 top-1 inline-flex items-center gap-1 rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold text-zinc-950 shadow">
+                        <Star className="h-2.5 w-2.5 fill-zinc-950" />
+                        Ảnh bìa
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setImages((prev) => {
+                            const next = [...prev];
+                            const [picked] = next.splice(idx, 1);
+                            return [picked, ...next];
+                          })
+                        }
+                        title="Đặt làm ảnh bìa hiển thị ngoài trang chủ"
+                        className="absolute left-1 top-1 inline-flex items-center gap-1 rounded-md border border-white/20 bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-zinc-100 backdrop-blur-sm transition hover:bg-zinc-100 hover:text-zinc-950"
+                      >
+                        <Star className="h-2.5 w-2.5" />
+                        Đặt bìa
+                      </button>
+                    )}
+
+                    {/* Delete button */}
                     <button
                       type="button"
                       onClick={() =>
@@ -519,6 +559,44 @@ function RoomFormModalContent({
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
+
+                    {/* Reorder left/right */}
+                    {images.length > 1 && (
+                      <div className="absolute bottom-1 right-1 flex items-center gap-1">
+                        {idx > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setImages((prev) => {
+                                const next = [...prev];
+                                [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                return next;
+                              })
+                            }
+                            aria-label="Chuyển sang trái"
+                            className="flex h-6 w-6 items-center justify-center rounded-md bg-black/75 text-zinc-200 transition hover:bg-zinc-100 hover:text-zinc-950"
+                          >
+                            <ChevronLeft className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {idx < images.length - 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setImages((prev) => {
+                                const next = [...prev];
+                                [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                                return next;
+                              })
+                            }
+                            aria-label="Chuyển sang phải"
+                            className="flex h-6 w-6 items-center justify-center rounded-md bg-black/75 text-zinc-200 transition hover:bg-zinc-100 hover:text-zinc-950"
+                          >
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

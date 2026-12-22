@@ -11,6 +11,15 @@ export function formatPricePerMonth(amount: number): string {
   return `${formatPrice(amount)}/tháng`;
 }
 
+function stripAccents(str: string): string {
+  return str
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
+}
+
 export function formatFullAddress(
   address: string,
   ward?: string | null,
@@ -21,16 +30,29 @@ export function formatFullAddress(
   const cleanWard = (ward || "").trim();
   const cleanDistrict = (district || "").trim();
 
+  const addrNorm = stripAccents(cleanAddr);
+
   if (cleanAddr) parts.push(cleanAddr);
-  if (cleanWard && !cleanAddr.toLowerCase().includes(cleanWard.toLowerCase())) {
-    parts.push(cleanWard);
+
+  if (cleanWard) {
+    const wardCore = stripAccents(cleanWard).replace(/^phuong\s+/, "").trim();
+    const wardPattern = /^\d+$/.test(wardCore)
+      ? new RegExp(`(?:phuong|p\\.?)\\s*0?${wardCore}\\b`)
+      : new RegExp(`\\b${wardCore.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+    if (!wardPattern.test(addrNorm)) {
+      parts.push(cleanWard);
+    }
   }
-  if (
-    cleanDistrict &&
-    !cleanAddr.toLowerCase().includes(cleanDistrict.replace(/^Quận\s+/i, "").toLowerCase())
-  ) {
-    parts.push(cleanDistrict);
+
+  if (cleanDistrict) {
+    const distCore = stripAccents(cleanDistrict)
+      .replace(/^(?:quan|tp\.?\s*)\s*/, "")
+      .trim();
+    if (distCore && !addrNorm.includes(distCore)) {
+      parts.push(cleanDistrict);
+    }
   }
+
   return parts.join(", ");
 }
 

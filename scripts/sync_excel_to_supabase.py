@@ -25,6 +25,13 @@ from typing import Any
 
 import openpyxl
 
+try:
+    from PIL import Image, ImageFilter, ImageOps, ImageStat
+
+    HAS_PIL = True
+except Exception:
+    HAS_PIL = False
+
 DEFAULT_SUPABASE_URL = "https://jolmqlvchvhpxcpnhgyr.supabase.co"
 DEFAULT_EXCEL_PATH = Path(r"D:\autoupdate\data.xlsx")
 DEFAULT_IMAGES_ROOT = Path(r"D:\autoupdate")
@@ -294,6 +301,73 @@ def build_title(room_type: str, address: str, district: str, room_code: str) -> 
     return f"{room_type} {room_code} – {district}"
 
 
+def score_room_image(img_path: Path) -> float:
+    """Chấm điểm ảnh để tự động chọn ảnh bìa đẹp nhất (ưu tiên ảnh ngang 4:3, sáng rõ, rộng, giàu chi tiết nội thất)."""
+    if not HAS_PIL:
+        return 0.0
+    try:
+        with Image.open(img_path) as raw_im:
+            im = ImageOps.exif_transpose(raw_im).convert("RGB")
+            w, h = im.size
+            if w <= 0 or h <= 0:
+                return -100.0
+
+            ratio = w / h
+            # 1. Tỷ lệ khung hình: RoomCard dùng 4:3 (1.333) -> ưu tiên ảnh ngang 4:3/3:2, giảm điểm ảnh dọc quá hẹp
+            aspect_score = max(0.0, 32.0 - abs(ratio - 1.333) * 28.0)
+            if w >= h:
+                aspect_score += 10.0
+            elif ratio < 0.65:
+                aspect_score -= 10.0
+
+            # 2. Độ phân giải
+            min_side = min(w, h)
+            res_score = min(15.0, (min_side / 960.0) * 15.0)
+
+            # Thu nhỏ để chấm nhanh độ sáng, tương phản, chi tiết & màu sắc nội thất
+            thumb = im.resize((240, max(120, int(240 / max(ratio, 0.4)))))
+            gray = thumb.convert("L")
+            gray_stat = ImageStat.Stat(gray)
+            mean_l = gray_stat.mean[0]
+            std_l = gray_stat.stddev[0]
+
+            # 3. Ánh sáng cân bằng (lý tưởng 110-180, tránh ảnh tối om hầm xe hoặc cháy sáng trắng xóa)
+            brightness_score = max(0.0, 22.0 - abs(mean_l - 145.0) * 0.28)
+            if mean_l < 70:
+                brightness_score -= 15.0
+
+            # 4. Độ tương phản & độ chi tiết góc rộng (phòng có giường/tủ/cửa sổ > tường trống/WC hẹp)
+            contrast_score = max(0.0, 14.0 - abs(std_l - 54.0) * 0.35)
+            edges = gray.filter(ImageFilter.FIND_EDGES)
+            edge_mean = ImageStat.Stat(edges).mean[0]
+            detail_score = min(16.0, edge_mean * 0.45)
+
+            # 5. Độ ấm / phong phú màu sắc nội thất (giảm ưu tiên nhà vệ sinh gạch trắng lạnh đơn sắc)
+            hsv = thumb.convert("HSV")
+            s_channel = hsv.split()[1]
+            sat_mean = ImageStat.Stat(s_channel).mean[0]
+            sat_std = ImageStat.Stat(s_channel).stddev[0]
+            color_score = min(12.0, (sat_mean / 45.0) * 7.0 + (sat_std / 35.0) * 5.0)
+            if sat_mean < 18:
+                color_score -= 6.0  # Ảnh quá đơn sắc (tường trắng / gạch WC / hành lang xám)
+
+            # Entropy thông tin
+            entropy_score = min(10.0, (gray.entropy() / 7.5) * 10.0)
+
+            return aspect_score + res_score + brightness_score + contrast_score + detail_score + color_score + entropy_score
+    except Exception:
+        return -50.0
+
+
+def rank_room_images(files: list[Path]) -> list[Path]:
+    """Đưa ảnh điểm cao nhất lên vị trí đầu tiên (ảnh bìa), giữ ảnh còn lại theo chất lượng giảm dần."""
+    if len(files) <= 1 or not HAS_PIL:
+        return sorted(files, key=lambda p: p.name.lower())
+    scored = [(score_room_image(p), p.name.lower(), p) for p in files]
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    return [item[2] for item in scored]
+
+
 def load_rooms_from_excel(excel_path: Path, images_root: Path) -> list[dict[str, Any]]:
     if not excel_path.exists():
         raise FileNotFoundError(f"Không tìm thấy file Excel: {excel_path}")
@@ -348,20 +422,18 @@ def load_rooms_from_excel(excel_path: Path, images_root: Path) -> list[dict[str,
         amenities = detect_amenities(raw_ti, f"{fee_parking} {fee_wifi}")
         description = clean_text(raw_ti) or f"Phòng {room_code} tại {address}, {district}. Liên hệ Đức Huy 038.498.7989 để xem phòng trực tiếp."
 
-        # Tìm danh sách file ảnh cục bộ
+        # Tìm danh sách file ảnh cục bộ và tự động chọn ảnh bìa đẹp nhất lên đầu
         local_images: list[Path] = []
         rel_folder = str(item.get("thu_muc_anh") or "").strip()
         if rel_folder:
             folder = Path(rel_folder) if Path(rel_folder).is_absolute() else images_root / rel_folder
             if folder.exists() and folder.is_dir():
-                local_images = sorted(
-                    [
-                        f
-                        for f in folder.iterdir()
-                        if f.is_file() and f.suffix.lower() in IMAGE_EXTENSIONS
-                    ],
-                    key=lambda p: p.name.lower(),
-                )
+                raw_imgs = [
+                    f
+                    for f in folder.iterdir()
+                    if f.is_file() and f.suffix.lower() in IMAGE_EXTENSIONS
+                ]
+                local_images = rank_room_images(raw_imgs)
 
         ts = parse_timestamp(item.get("thoi_gian_dang"))
 

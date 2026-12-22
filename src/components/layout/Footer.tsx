@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 import {
   BRAND_NAME,
   SALE_NAME,
@@ -14,9 +14,12 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <div>
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-600/70 bg-gradient-to-br from-zinc-200 via-zinc-400 to-zinc-700 text-zinc-950">
-                <Building2 className="h-3.5 w-3.5" />
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-ehome.jpg"
+                alt="E-Home"
+                className="h-8 w-8 shrink-0 rounded-lg border border-zinc-700/80 bg-white object-contain p-0.5"
+              />
               <span className="text-sm font-bold tracking-[0.14em] text-zinc-100">
                 {BRAND_NAME}
               </span>

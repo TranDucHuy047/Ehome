@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  Building2,
   Loader2,
   Lock,
   Mail,
@@ -179,9 +178,12 @@ export default function AuthPage() {
       <div className="rounded-2xl border border-[#26262E] bg-[#141418] p-5 shadow-2xl sm:p-6">
         {/* Brand */}
         <div className="mb-5 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-600/80 bg-gradient-to-br from-zinc-200 via-zinc-400 to-zinc-700 text-zinc-950">
-            <Building2 className="h-5 w-5" />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo-ehome.jpg"
+            alt="E-Home"
+            className="mx-auto h-14 w-14 rounded-2xl border border-zinc-700/80 bg-white object-contain p-1 shadow-md"
+          />
           <h1 className="mt-3 text-xl font-bold text-zinc-50">
             {mode === "login"
               ? "Đăng nhập tài khoản"

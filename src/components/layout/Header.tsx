@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
-  Building2,
   CalendarClock,
   ChevronRight,
   HelpCircle,
@@ -114,9 +113,12 @@ export function Header() {
               href="/"
               className="flex min-w-0 items-center gap-2 transition hover:opacity-90"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-600/70 bg-gradient-to-br from-zinc-200 via-zinc-400 to-zinc-700 text-zinc-950 shadow-sm">
-                <Building2 className="h-4 w-4" />
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-ehome.jpg"
+                alt="E-Home"
+                className="h-9 w-9 shrink-0 rounded-lg border border-zinc-700/80 bg-white object-contain p-0.5 shadow-sm"
+              />
               <div className="min-w-0">
                 <span className="block truncate text-sm font-bold tracking-[0.14em] text-zinc-100 sm:text-base">
                   {BRAND_NAME}
@@ -335,9 +337,12 @@ export function Header() {
                 onClick={() => setDrawerOpen(false)}
                 className="flex items-center gap-2"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-600/70 bg-gradient-to-br from-zinc-200 via-zinc-400 to-zinc-700 text-zinc-950">
-                  <Building2 className="h-4 w-4" />
-                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/logo-ehome.jpg"
+                  alt="E-Home"
+                  className="h-9 w-9 shrink-0 rounded-lg border border-zinc-700/80 bg-white object-contain p-0.5 shadow-sm"
+                />
                 <span className="text-sm font-bold tracking-[0.14em] text-zinc-100">
                   {BRAND_NAME}
                 </span>
