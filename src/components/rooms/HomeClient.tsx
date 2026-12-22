@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Building2, Info, SearchX, Sparkles } from "lucide-react";
 import { BookingModal } from "@/components/booking/BookingModal";
 import { Pagination } from "@/components/rooms/Pagination";
@@ -10,6 +11,11 @@ import { DISTRICTS_WARDS, PAGE_SIZE, PRICE_RANGES } from "@/lib/constants";
 import { getDemoRooms } from "@/lib/demo-store";
 import { createClient } from "@/lib/supabase/client";
 import type { Room, RoomFilterState } from "@/types/database";
+
+const HeroRoom3D = dynamic(
+  () => import("@/components/HeroRoom3D").then((m) => m.HeroRoom3D),
+  { ssr: false }
+);
 
 interface HomeClientProps {
   initialRooms: Room[];
@@ -34,6 +40,7 @@ export function HomeClient({
   const [filters, setFilters] = useState<RoomFilterState>(DEFAULT_FILTERS);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
+  const heroRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -133,40 +140,52 @@ export function HomeClient({
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
-      {/* Compact Hero Strip */}
-      <section className="relative overflow-hidden rounded-2xl border border-[#26262E] bg-gradient-to-br from-[#19191F] via-[#121216] to-[#0D0D10] p-4 sm:p-6">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-zinc-400/10 blur-3xl" />
-        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-800/80 px-2.5 py-1 text-[11px] font-medium text-zinc-200">
+      {/* Hero Banner with 3D Isometric Mini-Room on desktop */}
+      <section
+        ref={heroRef}
+        className="relative overflow-hidden rounded-2xl border border-[#26262E] bg-[#0F1115]"
+      >
+        <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-amber-300/5 blur-3xl" />
+
+        <div className="relative md:grid md:grid-cols-5 md:items-center">
+          {/* Left (~60%): Text + Stats */}
+          <div className="relative z-10 flex flex-col justify-center p-4 sm:p-6 md:col-span-3 md:pr-2 lg:p-7">
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-800/80 px-2.5 py-1 text-[11px] font-medium text-zinc-200">
               <Sparkles className="h-3 w-3 text-zinc-300" />
               Hệ thống đặt lịch xem phòng 24/7
             </span>
             <h1 className="mt-2.5 text-xl font-bold tracking-tight text-zinc-50 sm:text-2xl lg:text-3xl">
               Tìm phòng trọ tối giản &amp; đặt lịch xem ngay
             </h1>
-            <p className="mt-1 text-xs text-zinc-400 sm:text-sm">
+            <p className="mt-1.5 max-w-xl text-xs text-zinc-400 sm:text-sm">
               Hình ảnh thực tế, bảng phí dịch vụ minh bạch, xác nhận lịch hẹn nhanh chóng qua Zalo &amp; Hotline.
             </p>
+
+            <div className="mt-4 flex shrink-0 items-center gap-3">
+              <div className="rounded-xl border border-[#2A2A33] bg-[#0A0B0E]/85 px-3.5 py-2 text-center backdrop-blur-sm">
+                <p className="text-lg font-bold text-zinc-100 sm:text-xl">
+                  {availableCount}
+                </p>
+                <p className="text-[10px] uppercase tracking-wider text-zinc-500">
+                  Phòng trống
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#2A2A33] bg-[#0A0B0E]/85 px-3.5 py-2 text-center backdrop-blur-sm">
+                <p className="text-lg font-bold text-zinc-100 sm:text-xl">
+                  {rooms.length}
+                </p>
+                <p className="text-[10px] uppercase tracking-wider text-zinc-500">
+                  Tổng nguồn
+                </p>
+              </div>
+            </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
-            <div className="rounded-xl border border-[#2A2A33] bg-[#0F0F13]/80 px-3.5 py-2 text-center">
-              <p className="text-lg font-bold text-zinc-100 sm:text-xl">
-                {availableCount}
-              </p>
-              <p className="text-[10px] uppercase tracking-wider text-zinc-500">
-                Phòng trống
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#2A2A33] bg-[#0F0F13]/80 px-3.5 py-2 text-center">
-              <p className="text-lg font-bold text-zinc-100 sm:text-xl">
-                {rooms.length}
-              </p>
-              <p className="text-[10px] uppercase tracking-wider text-zinc-500">
-                Tổng nguồn
-              </p>
-            </div>
+          {/* Right (~40%): Isometric 3D Loft Mini-Room (hidden on mobile < md) */}
+          <div className="relative hidden md:col-span-2 md:block md:h-[245px] lg:h-[275px]">
+            <HeroRoom3D pointerTargetRef={heroRef} />
+            {/* Soft gradient blend between left copy and 3D canvas */}
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#0F1115] via-[#0F1115]/45 to-transparent" />
           </div>
         </div>
       </section>
