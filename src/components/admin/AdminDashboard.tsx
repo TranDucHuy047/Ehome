@@ -33,7 +33,9 @@ import {
   upsertDemoRoom,
 } from "@/lib/demo-store";
 import {
+  formatArea,
   formatDate,
+  formatFullAddress,
   formatPricePerMonth,
   normalizePhoneForZalo,
 } from "@/lib/format";
@@ -417,14 +419,15 @@ export function AdminDashboard() {
                         {formatPricePerMonth(room.price)}
                       </span>
                       <span className="text-xs text-zinc-500">
-                        • {room.room_type} • {room.area} m²
+                        • {room.room_type}
+                        {formatArea(room.area) ? ` • ${formatArea(room.area)}` : ""}
                       </span>
                     </div>
                     <p className="truncate text-xs font-medium text-zinc-200 sm:text-sm">
                       {room.title}
                     </p>
                     <p className="truncate text-xs text-zinc-400">
-                      {room.address}, {room.ward}, {room.district}
+                      {formatFullAddress(room.address, room.ward, room.district)}
                     </p>
                   </div>
 

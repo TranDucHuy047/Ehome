@@ -111,6 +111,24 @@ function BookingModalContent({
         });
       }
 
+      // Gửi thông báo đẩy về điện thoại qua ntfy (không chặn luồng đặt lịch nếu lỗi mạng)
+      void fetch("/api/bookings/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          room_code: room.room_code,
+          room_address: room.address,
+          room_ward: room.ward,
+          room_district: room.district,
+          room_price: room.price,
+          customer_name: cleanName,
+          customer_phone: cleanPhone,
+          viewing_date: viewingDate,
+          time_slot: timeSlot,
+          note: note.trim(),
+        }),
+      }).catch(() => {});
+
       setSubmitted(true);
       showToast(`Đã đặt lịch xem phòng ${room.room_code} thành công!`, "success");
     } catch (err) {

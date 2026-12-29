@@ -49,7 +49,7 @@ export interface Room {
   district: string;
   ward: string;
   room_type: string;
-  area: number;
+  area: number | null;
   status: RoomStatus;
   description: string;
   amenities: AmenityKey[];

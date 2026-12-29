@@ -33,7 +33,7 @@ create table if not exists public.rooms (
   district text not null,
   ward text not null default '',
   room_type text not null default 'Phòng',
-  area numeric(6, 1) not null default 20 check (area > 0),
+  area numeric(6, 1) check (area is null or area > 0),
   status text not null default 'available' check (status in ('available', 'deposited')),
   description text not null default '',
   amenities text[] not null default '{}',

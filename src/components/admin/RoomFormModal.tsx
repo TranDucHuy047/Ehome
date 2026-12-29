@@ -73,7 +73,11 @@ function RoomFormModalContent({
   const [roomType, setRoomType] = useState<string>(
     editingRoom?.room_type ?? ROOM_TYPES[0]
   );
-  const [area, setArea] = useState(String(editingRoom?.area ?? 22));
+  const [area, setArea] = useState(
+    editingRoom?.area != null && editingRoom.area >= 1
+      ? String(editingRoom.area)
+      : ""
+  );
   const [status, setStatus] = useState<RoomStatus>(
     editingRoom?.status ?? "available"
   );
@@ -178,7 +182,8 @@ function RoomFormModalContent({
 
     const parsedPrice = Number(price);
     const parsedDeposit = Number(deposit || 0);
-    const parsedArea = Number(area);
+    const trimmedArea = area.trim();
+    const parsedArea = trimmedArea ? Number(trimmedArea) : null;
 
     if (!roomCode.trim() || !title.trim() || !address.trim()) {
       setError("Vui lòng nhập mã phòng, tiêu đề và địa chỉ.");
@@ -188,8 +193,11 @@ function RoomFormModalContent({
       setError("Giá thuê không hợp lệ (nhập 0 nếu hiển thị Liên hệ).");
       return;
     }
-    if (!Number.isFinite(parsedArea) || parsedArea <= 0) {
-      setError("Diện tích phải lớn hơn 0.");
+    if (
+      parsedArea !== null &&
+      (!Number.isFinite(parsedArea) || parsedArea < 1)
+    ) {
+      setError("Diện tích phải >= 1 m² hoặc để trống nếu chưa có thông tin.");
       return;
     }
 
@@ -360,16 +368,16 @@ function RoomFormModalContent({
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-300">
-                Diện tích (m²) *
+                Diện tích (m²)
               </label>
               <input
                 type="number"
-                required
                 min={1}
                 step={0.5}
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[#2A2A33] bg-[#1C1C22] px-3 text-sm text-zinc-100 outline-none focus:border-zinc-400"
+                placeholder="Để trống nếu chưa rõ"
+                className="h-10 w-full rounded-xl border border-[#2A2A33] bg-[#1C1C22] px-3 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-zinc-400"
               />
             </div>
             <div>

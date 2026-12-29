@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import getpass
+import hashlib
 import json
 import mimetypes
 import os
@@ -135,14 +136,89 @@ def clean_text(raw: Any) -> str:
     if raw is None:
         return ""
     text = str(raw).strip()
-    # Bỏ các tag nội bộ của sale/nhóm Facebook
+    # Bỏ các tag nội bộ của sale/nhóm Facebook và dòng thưởng/chốt hoa hồng
     text = re.sub(r"@all\b", "", text, flags=re.IGNORECASE)
     text = re.sub(r"mời các bạn chạy lấy phí[^\n]*", "", text, flags=re.IGNORECASE)
+    cleaned_lines = []
+    for ln in text.splitlines():
+        if re.search(
+            r"(?:thưởng\s*(?:nóng|thêm|\d+[.,]?\d*\s*(?:k|tr|triệu|đ))?\s*(?:cho\s*)?(?:ae|anh\s*em|ace|sale|mg|môi\s*giới|ctv)\b"
+            r"|chốt\s*(?:đúng\s*giá|giá\s*cứng|nhanh\s*thưởng)\b)",
+            ln,
+            flags=re.IGNORECASE,
+        ):
+            continue
+        cleaned_lines.append(ln)
+    text = "\n".join(cleaned_lines)
     text = re.sub(r"[💥🔥📍💡📌📞✨🚀⭐⚡✅❌🎯👉❤️🏠🏡]+", "", text)
     text = re.sub(r"!{2,}", "", text)
     text = re.sub(r"[ \t]{2,}", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
+
+
+KNOWN_DATE_STREETS = {
+    "3/2", "19/5", "30/4", "2/9", "1/5", "8/3",
+    "20/10", "26/3", "23/9", "10/3", "22/12", "19/8", "2/4",
+}
+
+
+def strip_house_number(raw: str) -> str:
+    """Ẩn hoàn toàn số nhà/hẻm, chỉ giữ tên đường sạch (giữ nguyên tên đường dạng ngày như 3/2, 30/4)."""
+    text = clean_text(raw)
+    text = re.sub(r"\([^)]*\)", " ", text)
+    text = re.sub(r"^(?:đ/?c|địa\s*chỉ|dc|khu\s*vực|vị\s*trí)\s*[:\-–]?\s*", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"^(?:nhà(?:\s*số)?|số|hẻm|ngõ|ngách)\s+", "", text, flags=re.IGNORECASE)
+    text = re.sub(r",?\s*trống\s*sẵn", "", text, flags=re.IGNORECASE)
+    text = re.sub(r",?\s*chỉ\s*[\d.,]+\s*(?:tri[eệ]u|tr)[^\n,]*", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s*[-,]\s*(?:tân\s*bình|phú\s*nhuận|tân\s*phú|bình\s*thạnh|gò\s*vấp|thủ\s*đức).*$", "", text, flags=re.IGNORECASE)
+    text = re.sub(r",?\s*tp\.?\s*hcm\.?$", "", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"[,\s]+(?:phường|p\.?)\s*(?:tân\s*sơn\s*h[òo]a|tân\s*sơn\s*nhất|tân\s*sơn|tân\s*bình|đức\s*nhuận|bảy\s*hiền|\d{1,2})\b.*$",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = text.strip(" ,.-–")
+
+    m_num = re.match(r"^(\d+[A-Za-z]?(?:\s*[/\-–]\s*\d+[A-Za-z0-9]*)*)\s+(.+)$", text)
+    if m_num:
+        tok = re.sub(r"\s+", "", m_num.group(1))
+        if tok not in KNOWN_DATE_STREETS:
+            text = m_num.group(2).strip(" ,.-–")
+
+    text = re.sub(r"^(?:đường|phố)\s+(?:đường|phố)\s+", "Đường ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s{2,}", " ", text).strip(" ,.-–")
+    if not text:
+        return ""
+    if re.fullmatch(
+        r"(?:quận\s+)?(?:tân\s*bình|phú\s*nhuận|tân\s*phú|bình\s*thạnh|gò\s*vấp|thủ\s*đức|bình\s*tân|\d{1,2})",
+        text,
+        flags=re.IGNORECASE,
+    ):
+        return ""
+    if not re.match(r"^(?:đường|phố)\s+", text, flags=re.IGNORECASE):
+        text = f"Đường {text}"
+    return text
+
+
+def scrub_house_numbers_in_description(text: str) -> str:
+    """Loại bỏ số nhà/hẻm nếu còn lọt vào phần mô tả chi tiết."""
+    if not text:
+        return ""
+    out_lines: list[str] = []
+    for ln in text.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        # Bỏ các dòng chỉ là địa chỉ có số nhà (VD: "58/92 nguyễn minh hoàng", "834 Trường Chinh phường Tân Sơn")
+        m_addr = re.match(r"^(?:nhà(?:\s*số)?\s+|số\s+|hẻm\s+)?(\d+[A-Za-z]?(?:[/\-]\d+[A-Za-z0-9]*)*)\s+[A-Za-zÀ-ỹ]", s, re.IGNORECASE)
+        if m_addr:
+            tok = m_addr.group(1)
+            if tok not in KNOWN_DATE_STREETS and not re.search(r"\b(?:trống|phòng|tháng|người|tầng|lầu|m2|m²|giường|tủ|máy|kệ|bếp|xe|giá|cọc|free)\b", s, re.IGNORECASE):
+                continue
+        out_lines.append(s)
+    return "\n".join(out_lines).strip()
 
 
 def clean_address_string(raw: str) -> str:
@@ -231,20 +307,29 @@ def parse_price(raw_price: Any, fallback_text: str) -> int:
     return 0
 
 
-def parse_area(raw_area: Any, fallback_text: str) -> float:
+def parse_area(raw_area: Any, fallback_text: str) -> float | None:
+    """Chỉ trích diện tích thật (m² hoặc DxR m) từ dữ liệu; trả về None nếu không có thông tin (KHÔNG hardcode)."""
     for src in [str(raw_area or ""), fallback_text]:
         m = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:m2|m²)\b", src.lower())
         if m:
             val = float(m.group(1).replace(",", "."))
             if 8 <= val <= 200:
                 return val
+        m_dim = re.search(r"(\d+(?:[.,]\d+)?)\s*[xX*]\s*(\d+(?:[.,]\d+)?)\s*m?\b", src.lower())
+        if m_dim:
+            a = float(m_dim.group(1).replace(",", "."))
+            b = float(m_dim.group(2).replace(",", "."))
+            if 1.5 <= a <= 25 and 1.5 <= b <= 25:
+                area = round(a * b, 1)
+                if 8 <= area <= 200:
+                    return area
     if raw_area is not None and str(raw_area).strip():
         m = re.search(r"(\d+(?:[.,]\d+)?)", str(raw_area))
         if m:
             val = float(m.group(1).replace(",", "."))
             if 8 <= val <= 200:
                 return val
-    return 25.0
+    return None
 
 
 def detect_room_type(text: str) -> str:
@@ -399,10 +484,10 @@ def load_rooms_from_excel(excel_path: Path, images_root: Path) -> list[dict[str,
         ward = extract_ward(combined_location) or extract_ward(raw_ti)
         district = extract_district(combined_location, ward)
 
-        # Chọn địa chỉ chi tiết nhất
-        address = clean_address_string(raw_dc) if raw_dc else clean_address_string(raw_kv)
-        if not address:
-            address = district
+        # Chọn địa chỉ công khai CHỈ ĐỂ TÊN ĐƯỜNG (ẩn hoàn toàn số nhà/hẻm)
+        raw_exact_addr = clean_address_string(raw_dc) if raw_dc else clean_address_string(raw_kv)
+        street_only = strip_house_number(raw_dc) or strip_house_number(raw_kv)
+        address = street_only or district
 
         price = parse_price(item.get("gia_thue"), f"{raw_dc}\n{raw_ti}")
         area = parse_area(item.get("dien_tich"), raw_ti)
@@ -420,7 +505,7 @@ def load_rooms_from_excel(excel_path: Path, images_root: Path) -> list[dict[str,
         fee_wifi = clean_text(item.get("phi_internet")) or "Miễn phí / Theo tòa nhà"
 
         amenities = detect_amenities(raw_ti, f"{fee_parking} {fee_wifi}")
-        description = clean_text(raw_ti) or f"Phòng {room_code} tại {address}, {district}. Liên hệ Đức Huy 038.498.7989 để xem phòng trực tiếp."
+        description = scrub_house_numbers_in_description(clean_text(raw_ti)) or f"Phòng {room_code} khu vực {address}, {district}. Liên hệ Đức Huy 038.498.7989 để xem phòng trực tiếp."
 
         # Tìm danh sách file ảnh cục bộ và tự động chọn ảnh bìa đẹp nhất lên đầu
         local_images: list[Path] = []
@@ -461,10 +546,96 @@ def load_rooms_from_excel(excel_path: Path, images_root: Path) -> list[dict[str,
                 "created_at": ts,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
                 "_local_images": local_images,
+                "_raw_exact_addr": raw_exact_addr.lower(),
             }
         )
 
     return parsed
+
+
+def _room_img_hashes(room: dict[str, Any]) -> set[str]:
+    hashes: set[str] = set()
+    for p in room["_local_images"]:
+        try:
+            hashes.add(hashlib.md5(p.read_bytes()).hexdigest()[:16])
+        except Exception:
+            continue
+    return hashes
+
+
+def deduplicate_rooms(rooms: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Lọc trùng phòng theo ảnh MD5 (>=60% ảnh trùng & >=2 ảnh chung) hoặc trùng (địa chỉ gốc + giá + mô tả)."""
+    n = len(rooms)
+    parent = list(range(n))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a: int, b: int) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    hashes_list = [_room_img_hashes(r) for r in rooms]
+    text_sigs = []
+    for r in rooms:
+        exact = re.sub(r"\s+", " ", r.get("_raw_exact_addr", "")).strip()
+        desc = re.sub(r"\s+", " ", r.get("description", "")).strip().lower()[:80]
+        price = r.get("price", 0)
+        text_sigs.append((exact, price, desc) if exact and desc else None)
+
+    for i in range(n):
+        hi = hashes_list[i]
+        ti = text_sigs[i]
+        for j in range(i + 1, n):
+            hj = hashes_list[j]
+            is_dup = False
+            if hi and hj:
+                overlap = len(hi & hj)
+                min_len = min(len(hi), len(hj))
+                if overlap >= 2 and overlap / min_len >= 0.6:
+                    is_dup = True
+            if not is_dup and ti is not None and text_sigs[j] is not None and ti == text_sigs[j]:
+                is_dup = True
+            if is_dup:
+                union(i, j)
+
+    groups: dict[int, list[int]] = {}
+    for i in range(n):
+        groups.setdefault(find(i), []).append(i)
+
+    kept: list[dict[str, Any]] = []
+    dropped: list[dict[str, Any]] = []
+
+    def quality_key(r: dict[str, Any]) -> tuple:
+        return (
+            1 if (r.get("price") or 0) > 0 else 0,
+            1 if r.get("area") is not None else 0,
+            len(r.get("_local_images") or []),
+            len(r.get("description") or ""),
+            r.get("created_at") or "",
+        )
+
+    for idxs in groups.values():
+        if len(idxs) == 1:
+            kept.append(rooms[idxs[0]])
+        else:
+            ordered = sorted((rooms[k] for k in idxs), key=quality_key, reverse=True)
+            winner = ordered[0]
+            losers = ordered[1:]
+            kept.append(winner)
+            dropped.extend(losers)
+            print(
+                f"      [Trùng] Giữ {winner['room_code']} | Bỏ {', '.join(x['room_code'] for x in losers)}"
+            )
+
+    # Giữ thứ tự gốc
+    kept_codes = {r["room_code"] for r in kept}
+    ordered_kept = [r for r in rooms if r["room_code"] in kept_codes]
+    return ordered_kept, dropped
 
 
 class SupabaseHttpClient:
@@ -553,6 +724,13 @@ class SupabaseHttpClient:
             extra_headers={"Prefer": "return=minimal"},
         )
 
+    def delete_room(self, room_id: str) -> None:
+        self._request(
+            "DELETE",
+            f"/rest/v1/rooms?id=eq.{urllib.parse.quote(room_id)}",
+            extra_headers={"Prefer": "return=minimal"},
+        )
+
 
 def sign_in_admin(supabase_url: str, anon_key: str, email: str, password: str) -> str:
     payload = json.dumps({"email": email, "password": password}).encode("utf-8")
@@ -638,9 +816,11 @@ def main() -> int:
     args = parser.parse_args()
 
     print(f"\n[1/3] Đang đọc file Excel: {args.excel}")
-    rooms = load_rooms_from_excel(args.excel, args.images_root)
+    all_rooms = load_rooms_from_excel(args.excel, args.images_root)
+    print(f"      -> Tìm thấy {len(all_rooms)} dòng trong Excel. Đang lọc phòng trùng...")
+    rooms, dropped_rooms = deduplicate_rooms(all_rooms)
     total_imgs = sum(len(r["_local_images"]) for r in rooms)
-    print(f"      -> Tìm thấy {len(rooms)} phòng và {total_imgs} ảnh cục bộ.")
+    print(f"      -> Còn {len(rooms)} phòng duy nhất ({len(dropped_rooms)} phòng trùng sẽ bị bỏ qua/xóa khỏi web) và {total_imgs} ảnh.")
 
     if args.dry_run:
         districts: dict[str, int] = {}
@@ -724,26 +904,60 @@ def main() -> int:
     print("\n[3/3] Đang đồng bộ danh sách phòng vào bảng `public.rooms`...")
     inserted = 0
     updated = 0
+    deleted = 0
+    area_not_null_fallback = False
+
+    # Xóa các phòng trùng đang có trên Supabase (giữ nguyên file data.xlsx gốc)
+    for dup in dropped_rooms:
+        dup_code = dup["room_code"]
+        if dup_code in existing_map:
+            client.delete_room(existing_map[dup_code])
+            deleted += 1
+            print(f"      [Đã xóa trùng trên web] {dup_code}")
 
     for room in rooms:
         code = room["room_code"]
-        payload = {k: v for k, v in room.items() if k != "_local_images"}
+        payload = {k: v for k, v in room.items() if not k.startswith("_")}
         payload["images"] = room_image_urls.get(code, [])
+        if payload.get("area") is None and area_not_null_fallback:
+            payload["area"] = 0.1
+
+        def _send(p: dict[str, Any]) -> None:
+            if code in existing_map:
+                p.pop("created_at", None)
+                client.update_room(existing_map[code], p)
+            else:
+                client.insert_room(p)
+
+        try:
+            _send(payload)
+        except RuntimeError as exc:
+            err_s = str(exc)
+            if payload.get("area") is None and ("23502" in err_s or "23514" in err_s or '"area"' in err_s):
+                area_not_null_fallback = True
+                payload["area"] = 0.1
+                _send(payload)
+            else:
+                raise
 
         if code in existing_map:
-            # Không ghi đè created_at khi cập nhật
-            payload.pop("created_at", None)
-            client.update_room(existing_map[code], payload)
             updated += 1
         else:
-            client.insert_room(payload)
             inserted += 1
 
     print(f"\n============================================================")
     print(f"HOÀN TẤT ĐỒNG BỘ LÊN eHome (https://www.ehome.id.vn)!")
     print(f"  • Thêm mới : {inserted} phòng")
     print(f"  • Cập nhật : {updated} phòng")
+    print(f"  • Xóa trùng: {deleted} phòng")
     print(f"  • Ảnh mới  : {uploaded_count} | Giữ nguyên: {skipped_count}")
+    if area_not_null_fallback:
+        print("\n[Gợi ý SQL] Bảng rooms hiện vẫn đặt NOT NULL cho cột `area`.")
+        print("  Dữ liệu thiếu diện tích đã tạm lưu 0.1 (web tự ẩn). Để sạch hẳn, chạy trong Supabase SQL Editor:")
+        print("    alter table public.rooms alter column area drop not null;")
+        print("    alter table public.rooms alter column area drop default;")
+        print("    alter table public.rooms drop constraint if exists rooms_area_check;")
+        print("    alter table public.rooms add constraint rooms_area_check check (area is null or area > 0);")
     print(f"============================================================")
     return 0
 

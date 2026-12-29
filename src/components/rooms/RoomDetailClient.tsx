@@ -30,6 +30,7 @@ import {
 } from "@/lib/constants";
 import { getDemoRooms } from "@/lib/demo-store";
 import {
+  formatArea,
   formatFullAddress,
   formatPrice,
   formatPricePerMonth,
@@ -101,6 +102,7 @@ export function RoomDetailClient({
   }
 
   const statusMeta = ROOM_STATUS_META[room.status];
+  const areaLabel = formatArea(room.area);
 
   const handleCopy = async () => {
     try {
@@ -193,9 +195,11 @@ export function RoomDetailClient({
               <span className="rounded-lg border border-zinc-700 bg-[#1C1C22] px-2.5 py-1 text-xs font-medium text-zinc-300">
                 {room.room_type}
               </span>
-              <span className="rounded-lg border border-zinc-700 bg-[#1C1C22] px-2.5 py-1 text-xs font-medium text-zinc-300">
-                {room.area} m²
-              </span>
+              {areaLabel && (
+                <span className="rounded-lg border border-zinc-700 bg-[#1C1C22] px-2.5 py-1 text-xs font-medium text-zinc-300">
+                  {areaLabel}
+                </span>
+              )}
               <span
                 className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${statusMeta.className}`}
               >

@@ -7,6 +7,7 @@ import { useToast } from "@/components/providers/ToastProvider";
 import { AmenityIcon } from "@/components/rooms/AmenityIcon";
 import { AMENITY_MAP, ROOM_STATUS_META } from "@/lib/constants";
 import {
+  formatArea,
   formatFullAddress,
   formatPricePerMonth,
   formatRoomCopyText,
@@ -26,6 +27,7 @@ export function RoomCard({ room, onBook }: RoomCardProps) {
   const [copied, setCopied] = useState(false);
 
   const statusMeta = ROOM_STATUS_META[room.status];
+  const areaLabel = formatArea(room.area);
   const visibleAmenities = room.amenities.slice(0, MAX_VISIBLE_ICONS);
   const extraCount = Math.max(0, room.amenities.length - MAX_VISIBLE_ICONS);
   const coverImage =
@@ -88,9 +90,11 @@ export function RoomCard({ room, onBook }: RoomCardProps) {
           <span className="rounded-md border border-zinc-700/80 bg-[#1C1C22] px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 sm:text-[11px]">
             {room.room_type}
           </span>
-          <span className="rounded-md border border-zinc-700/80 bg-[#1C1C22] px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 sm:text-[11px]">
-            {room.area} m²
-          </span>
+          {areaLabel && (
+            <span className="rounded-md border border-zinc-700/80 bg-[#1C1C22] px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 sm:text-[11px]">
+              {areaLabel}
+            </span>
+          )}
           <span
             className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium sm:text-[11px] ${statusMeta.className}`}
           >
