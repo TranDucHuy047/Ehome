@@ -19,6 +19,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { AdminChatTab } from "@/components/admin/AdminChatTab";
 import { RoomFormModal } from "@/components/admin/RoomFormModal";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
@@ -47,7 +48,7 @@ import type {
   RoomStatus,
 } from "@/types/database";
 
-type AdminTab = "rooms" | "bookings";
+type AdminTab = "rooms" | "bookings" | "chat";
 
 export function AdminDashboard() {
   const { profile, loading: authLoading, isAdmin, isConfigured, signInDemo } =
@@ -55,6 +56,7 @@ export function AdminDashboard() {
   const { showToast } = useToast();
 
   const [tab, setTab] = useState<AdminTab>("rooms");
+  const [unreadChat, setUnreadChat] = useState(0);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [bookings, setBookings] = useState<BookingWithRoom[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,6 +66,14 @@ export function AdminDashboard() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("tab");
+    if (param === "chat" || param === "bookings" || param === "rooms") {
+      Promise.resolve().then(() => setTab(param));
+    }
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -346,7 +356,7 @@ export function AdminDashboard() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-[#26262E] pb-2">
+      <div className="flex flex-wrap gap-2 border-b border-[#26262E] pb-2">
         <button
           type="button"
           onClick={() => setTab("rooms")}
@@ -371,9 +381,31 @@ export function AdminDashboard() {
           <CalendarClock className="h-4 w-4" />
           Quản lý lịch hẹn ({bookings.length})
         </button>
+        <button
+          type="button"
+          onClick={() => setTab("chat")}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+            tab === "chat"
+              ? "bg-zinc-100 text-zinc-950"
+              : "bg-[#141418] text-zinc-300 hover:bg-[#1C1C22] hover:text-white"
+          }`}
+        >
+          <MessageCircle className="h-4 w-4" />
+          Tin nhắn trực tiếp
+          {unreadChat > 0 && (
+            <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-zinc-950">
+              {unreadChat}
+            </span>
+          )}
+        </button>
       </div>
 
-      {loading ? (
+      {tab === "chat" ? (
+        <AdminChatTab
+          isConfigured={isConfigured}
+          onUnreadChange={setUnreadChat}
+        />
+      ) : loading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
             <div

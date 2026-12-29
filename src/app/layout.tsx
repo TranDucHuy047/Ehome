@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
+import { ChatWidget } from "@/components/chat/ChatWidget";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { AuthProvider } from "@/components/providers/AuthProvider";
@@ -63,6 +64,9 @@ export default function RootLayout({
             </Suspense>
             <main className="flex-1">{children}</main>
             <Footer />
+            <Suspense fallback={null}>
+              <ChatWidget />
+            </Suspense>
           </AuthProvider>
         </ToastProvider>
       </body>

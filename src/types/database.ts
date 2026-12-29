@@ -88,3 +88,28 @@ export interface RoomFilterState {
   priceRange: string;
   status: "all" | RoomStatus;
 }
+
+export type ChatSenderRole = "visitor" | "admin";
+
+export interface ChatConversation {
+  id: string;
+  visitor_token: string;
+  user_id: string | null;
+  visitor_name: string;
+  visitor_phone: string;
+  room_code: string;
+  last_message: string;
+  last_sender: ChatSenderRole;
+  unread_by_admin: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversation_id: string;
+  sender_role: ChatSenderRole;
+  sender_name: string;
+  content: string;
+  created_at: string;
+}
