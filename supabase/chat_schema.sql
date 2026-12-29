@@ -1,5 +1,5 @@
 -- =============================================================================
--- E-HOME LIVE CHAT SCHEMA (Customer <-> Admin Real-Time Chatbox)
+-- E-HOME LIVE CHAT SCHEMA (Authenticated Customer <-> Admin Real-Time Chatbox)
 -- Run this entire script in Supabase Dashboard -> SQL Editor -> New Query
 -- =============================================================================
 
@@ -10,7 +10,7 @@ create table if not exists public.chat_conversations (
   id uuid primary key default gen_random_uuid(),
   visitor_token text not null unique,
   user_id uuid references public.profiles (id) on delete set null,
-  visitor_name text not null default 'Khách truy cập',
+  visitor_name text not null default 'Khách hàng',
   visitor_phone text not null default '',
   room_code text not null default '',
   last_message text not null default '',
@@ -33,6 +33,9 @@ create table if not exists public.chat_messages (
 create index if not exists idx_chat_conversations_updated_at
   on public.chat_conversations (updated_at desc);
 
+create index if not exists idx_chat_conversations_user_id
+  on public.chat_conversations (user_id);
+
 create index if not exists idx_chat_messages_conv_created
   on public.chat_messages (conversation_id, created_at asc);
 
@@ -42,7 +45,7 @@ create trigger trg_chat_conversations_updated_at
   before update on public.chat_conversations
   for each row execute function public.handle_updated_at();
 
--- 4. Grants & strict RLS (only Admin has direct table access; visitors use token-checked RPCs)
+-- 4. Grants & strict RLS (only Admin has direct table access; logged-in customers use auth.uid()-checked RPCs)
 grant select, insert, update, delete on public.chat_conversations to authenticated, service_role;
 grant select, insert, update, delete on public.chat_messages to authenticated, service_role;
 
@@ -63,7 +66,7 @@ create policy "Admins full access chat messages"
   using (public.is_admin())
   with check (public.is_admin());
 
--- 5. Secure visitor-token RPC functions (safe for anonymous visitors without login)
+-- 5. Secure authenticated RPC functions (customers MUST be logged in to chat)
 
 create or replace function public.chat_start_or_get(
   p_visitor_token text,
@@ -77,27 +80,33 @@ security definer
 set search_path = public
 as $$
 declare
+  v_uid uuid := auth.uid();
   v_conv public.chat_conversations;
-  v_clean_token text := trim(coalesce(p_visitor_token, ''));
+  v_token text;
   v_clean_name text := left(trim(coalesce(p_visitor_name, '')), 80);
   v_clean_phone text := left(trim(coalesce(p_visitor_phone, '')), 20);
   v_clean_room text := left(trim(coalesce(p_room_code, '')), 30);
 begin
-  if char_length(v_clean_token) < 12 then
-    raise exception 'Invalid visitor token';
+  if v_uid is null then
+    raise exception 'Authentication required';
   end if;
+
+  v_token := 'user_' || v_uid::text;
 
   select * into v_conv
   from public.chat_conversations
-  where visitor_token = v_clean_token;
+  where user_id = v_uid
+     or visitor_token = v_token
+  order by updated_at desc
+  limit 1;
 
   if found then
     update public.chat_conversations
     set
+      user_id = v_uid,
       visitor_name = case when v_clean_name <> '' then v_clean_name else visitor_name end,
       visitor_phone = case when v_clean_phone <> '' then v_clean_phone else visitor_phone end,
-      room_code = case when v_clean_room <> '' then v_clean_room else room_code end,
-      user_id = coalesce(user_id, auth.uid())
+      room_code = case when v_clean_room <> '' then v_clean_room else room_code end
     where id = v_conv.id
     returning * into v_conv;
     return v_conv;
@@ -111,9 +120,9 @@ begin
     room_code
   )
   values (
-    v_clean_token,
-    auth.uid(),
-    case when v_clean_name <> '' then v_clean_name else 'Khách truy cập' end,
+    v_token,
+    v_uid,
+    case when v_clean_name <> '' then v_clean_name else 'Khách hàng' end,
     v_clean_phone,
     v_clean_room
   )
@@ -134,8 +143,13 @@ security definer
 set search_path = public
 as $$
 declare
+  v_uid uuid := auth.uid();
   v_allowed boolean := false;
 begin
+  if v_uid is null then
+    raise exception 'Authentication required';
+  end if;
+
   if public.is_admin() then
     v_allowed := true;
   else
@@ -143,7 +157,7 @@ begin
       select 1
       from public.chat_conversations
       where id = p_conversation_id
-        and visitor_token = trim(coalesce(p_visitor_token, ''))
+        and user_id = v_uid
     ) into v_allowed;
   end if;
 
@@ -173,12 +187,17 @@ security definer
 set search_path = public
 as $$
 declare
+  v_uid uuid := auth.uid();
   v_conv public.chat_conversations;
   v_msg public.chat_messages;
   v_clean_content text := left(trim(coalesce(p_content, '')), 2000);
   v_clean_name text := left(trim(coalesce(p_visitor_name, '')), 80);
   v_clean_phone text := left(trim(coalesce(p_visitor_phone, '')), 20);
 begin
+  if v_uid is null then
+    raise exception 'Authentication required';
+  end if;
+
   if v_clean_content = '' then
     raise exception 'Message content is required';
   end if;
@@ -186,7 +205,7 @@ begin
   select * into v_conv
   from public.chat_conversations
   where id = p_conversation_id
-    and visitor_token = trim(coalesce(p_visitor_token, ''));
+    and user_id = v_uid;
 
   if not found then
     raise exception 'Unauthorized conversation access';
@@ -227,11 +246,16 @@ begin
 end;
 $$;
 
-grant execute on function public.chat_start_or_get(text, text, text, text) to anon, authenticated;
-grant execute on function public.chat_get_messages(uuid, text) to anon, authenticated;
-grant execute on function public.chat_send_visitor_message(uuid, text, text, text, text) to anon, authenticated;
+-- Only logged-in users can execute chat RPCs (block anonymous access completely)
+revoke execute on function public.chat_start_or_get(text, text, text, text) from anon;
+revoke execute on function public.chat_get_messages(uuid, text) from anon;
+revoke execute on function public.chat_send_visitor_message(uuid, text, text, text, text) from anon;
 
--- 6. Enable Realtime publication safely (optional bonus for instant updates)
+grant execute on function public.chat_start_or_get(text, text, text, text) to authenticated;
+grant execute on function public.chat_get_messages(uuid, text) to authenticated;
+grant execute on function public.chat_send_visitor_message(uuid, text, text, text, text) to authenticated;
+
+-- 6. Enable Realtime publication safely
 do $$
 begin
   if not exists (
